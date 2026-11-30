@@ -1,0 +1,984 @@
+# Новогоднее расписание кинопоказов (1–7 декабря)
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Новогоднее расписание кинопоказов — 1–7 декабря</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #071318;
+      --bg-card: rgba(11, 27, 34, 0.78);
+      --bg-card-hover: rgba(18, 41, 51, 0.88);
+      --gold-light: #ffeaa7;
+      --gold-main: #f3c65f;
+      --gold-dark: #c99228;
+      --pine-dark: #0c2b1e;
+      --pine-mid: #164631;
+      --pine-light: #246346;
+      --text-main: #f7f9fa;
+      --text-muted: #b8c9d1;
+      --border-gold: rgba(243, 198, 95, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #040b0e;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(28, 72, 54, 0.35), transparent 65%),
+        radial-gradient(circle at 80% 100%, rgba(201, 146, 40, 0.15), transparent 50%);
+      font-family: 'Montserrat', sans-serif;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 48px;
+      overflow-x: hidden;
+    }
+
+    /* Панель управления сверху для выбора формата */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      z-index: 30;
+    }
+
+    .toolbar-btn {
+      background: rgba(16, 37, 46, 0.85);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-light);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+    }
+
+    .toolbar-btn:hover,
+    .toolbar-btn.active {
+      background: linear-gradient(135deg, var(--gold-main), var(--gold-dark));
+      color: #071318;
+      border-color: var(--gold-light);
+      box-shadow: 0 0 18px rgba(243, 198, 95, 0.4);
+    }
+
+    /* Основной холст-постер */
+    .poster-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--bg-deep);
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(243, 198, 95, 0.35),
+        inset 0 0 60px rgba(0, 0, 0, 0.75);
+      transition: max-width 0.35s ease;
+    }
+
+    .poster-wrapper.story-mode {
+      max-width: 480px;
+    }
+
+    /* Фоновая сгенерированная иллюстрация */
+    .poster-bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+      filter: brightness(0.75) contrast(1.08);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Затемняющий градиент для идеальной читаемости текста */
+    .poster-vignette {
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 50% 45%, rgba(7, 19, 24, 0.58) 0%, rgba(5, 14, 19, 0.9) 100%),
+        linear-gradient(180deg, rgba(6, 18, 22, 0.85) 0%, rgba(7, 19, 24, 0.45) 35%, rgba(7, 19, 24, 0.72) 85%, rgba(5, 14, 18, 0.94) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Декоративная золотая внутренняя рамка */
+    .gold-inner-frame {
+      position: absolute;
+      inset: 14px;
+      border: 1px solid rgba(243, 198, 95, 0.28);
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Снежинки / мягкие огоньки боке */
+    .snow-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .flake {
+      position: absolute;
+      top: -10px;
+      background: radial-gradient(circle, #fff 0%, rgba(255, 238, 186, 0.3) 70%, transparent 100%);
+      border-radius: 50%;
+      opacity: 0.7;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+      15% { opacity: 0.75; }
+      85% { opacity: 0.65; }
+      100% { transform: translateY(1150px) translateX(25px); opacity: 0; }
+    }
+
+    /* ВЕРХНИЙ ДЕКОР: ЕЛОВЫЕ ВЕТКИ И ГИРЛЯНДА (SVG) */
+    .top-garland-decor {
+      position: relative;
+      width: 100%;
+      z-index: 5;
+      pointer-events: none;
+      margin-bottom: -24px;
+    }
+
+    .top-garland-decor svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Анимация мерцания лампочек гирлянды */
+    .bulb-warm {
+      animation: twinkleWarm 2.6s infinite ease-in-out alternate;
+    }
+    .bulb-gold {
+      animation: twinkleGold 3.1s infinite ease-in-out alternate-reverse;
+    }
+    .bulb-ruby {
+      animation: twinkleRuby 2.9s infinite ease-in-out alternate;
+    }
+
+    .garland-off .bulb-warm,
+    .garland-off .bulb-gold,
+    .garland-off .bulb-ruby {
+      animation: none;
+      opacity: 0.28;
+      filter: none;
+    }
+
+    @keyframes twinkleWarm {
+      0% { opacity: 0.55; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+    @keyframes twinkleGold {
+      0% { opacity: 0.6; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1.07); }
+    }
+    @keyframes twinkleRuby {
+      0% { opacity: 0.5; transform: scale(0.94); }
+      100% { opacity: 1; transform: scale(1.06); }
+    }
+
+    /* Основной контент расписания */
+    .poster-content {
+      position: relative;
+      z-index: 6;
+      padding: 12px 26px 145px;
+    }
+
+    .story-mode .poster-content {
+      padding: 8px 18px 135px;
+    }
+
+    /* Заголовок афиши */
+    .poster-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold-main);
+      background: rgba(243, 198, 95, 0.1);
+      border: 1px solid rgba(243, 198, 95, 0.3);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .poster-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5.2vw, 2.95rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(243, 198, 95, 0.25);
+      letter-spacing: 0.02em;
+    }
+
+    .poster-title span {
+      display: block;
+      font-style: italic;
+      color: var(--gold-light);
+      font-size: 0.82em;
+      margin-top: 2px;
+    }
+
+    .header-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .header-divider .line {
+      height: 1px;
+      width: 75px;
+      background: linear-gradient(90deg, transparent, var(--gold-main), transparent);
+    }
+
+    .header-divider .star {
+      color: var(--gold-main);
+      font-size: 0.9rem;
+    }
+
+    /* Список дней расписания */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 14px;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid rgba(243, 198, 95, 0.22);
+      border-radius: 16px;
+      padding: 13px 16px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .day-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-card-hover);
+      border-color: rgba(243, 198, 95, 0.55);
+    }
+
+    .story-mode .day-card {
+      grid-template-columns: 72px 1fr;
+      gap: 11px;
+      padding: 11px 12px;
+    }
+
+    /* Блок даты (билетный корешок) */
+    .date-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, rgba(243, 198, 95, 0.18), rgba(201, 146, 40, 0.06));
+      border: 1px solid rgba(243, 198, 95, 0.35);
+      position: relative;
+    }
+
+    .date-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--gold-light);
+    }
+
+    .date-month {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-main);
+      margin-top: 3px;
+    }
+
+    /* Информация о фильме */
+    .movie-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .movie-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .movie-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffffff;
+    }
+
+    .story-mode .movie-title {
+      font-size: 0.94rem;
+    }
+
+    .movie-year {
+      font-weight: 500;
+      color: var(--gold-light);
+      font-size: 0.9em;
+    }
+
+    /* Бейдж возрастного ограничения */
+    .age-badge {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .age-0 {
+      background: rgba(46, 204, 113, 0.16);
+      color: #7bed9f;
+      border-color: rgba(46, 204, 113, 0.38);
+    }
+
+    .age-6 {
+      background: rgba(52, 152, 219, 0.18);
+      color: #70a1ff;
+      border-color: rgba(52, 152, 219, 0.4);
+    }
+
+    .age-12 {
+      background: rgba(243, 198, 95, 0.18);
+      color: var(--gold-light);
+      border-color: rgba(243, 198, 95, 0.42);
+    }
+
+    .age-18 {
+      background: rgba(231, 76, 60, 0.2);
+      color: #ff8787;
+      border-color: rgba(231, 76, 60, 0.45);
+    }
+
+    .age-secret {
+      background: rgba(155, 89, 182, 0.22);
+      color: #e0aaff;
+      border-color: rgba(187, 134, 252, 0.45);
+    }
+
+    /* Хештеги жанров */
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Особое оформление карточки "Секретный фильм" */
+    .day-card.secret-card {
+      background: linear-gradient(135deg, rgba(28, 22, 46, 0.85), rgba(14, 34, 42, 0.85));
+      border: 1px dashed rgba(243, 198, 95, 0.55);
+    }
+
+    .day-card.secret-card .movie-title {
+      color: var(--gold-light);
+      letter-spacing: 0.02em;
+    }
+
+    .secret-subtitle {
+      font-size: 0.75rem;
+      color: #d6c7e8;
+      font-style: italic;
+    }
+
+    /* НИЖНИЙ ДЕКОР: ЕЛОВЫЕ ВЕТКИ СЛЕВА И КИНОЛЕНТА С ХЛОПУШКОЙ В ПРАВОМ УГЛУ */
+    .bottom-left-pine {
+      position: absolute;
+      bottom: -8px;
+      left: -10px;
+      width: 240px;
+      z-index: 7;
+      pointer-events: none;
+      filter: drop-shadow(0 -4px 14px rgba(0, 0, 0, 0.7));
+    }
+
+    .bottom-right-cinema {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      width: 265px;
+      z-index: 8;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.85));
+    }
+
+    .story-mode .bottom-right-cinema {
+      width: 220px;
+      right: 6px;
+      bottom: 6px;
+    }
+
+    .story-mode .bottom-left-pine {
+      width: 185px;
+    }
+
+    /* Адаптив для узких экранов */
+    @media (max-width: 520px) {
+      .poster-content {
+        padding: 10px 14px 135px;
+      }
+      .day-card {
+        grid-template-columns: 68px 1fr;
+        gap: 10px;
+        padding: 11px 12px;
+      }
+      .date-num {
+        font-size: 1.55rem;
+      }
+      .movie-title {
+        font-size: 0.92rem;
+      }
+      .bottom-right-cinema {
+        width: 205px;
+        right: 6px;
+      }
+      .bottom-left-pine {
+        width: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Панель настройки вида -->
+  <div class="toolbar">
+    <button class="toolbar-btn active" id="btnStandard" onclick="setMode('standard')">
+      <span>🖼️</span> Постер (4:5 / Афиша)
+    </button>
+    <button class="toolbar-btn" id="btnStory" onclick="setMode('story')">
+      <span>📱</span> Сторис (9:16)
+    </button>
+    <button class="toolbar-btn" id="btnGarland" onclick="toggleGarland()">
+      <span>✨</span> Гирлянда: Вкл
+    </button>
+  </div>
+
+  <!-- Постер расписания -->
+  <main class="poster-wrapper" id="poster">
+    <!-- Сгенерированное атмосферное изображение на фоне -->
+    <img class="poster-bg-art" src="https://lens.usercontent.google.com/banana?agsi=CmdnbG9iYWw6OjAwMDA1NWNmZWM3MDAyNmQ6MDAwMDAwZWI6MTowYWJkM2YzNzYwOTNiN2U4OjAwMDA1NWNmZWM3MDAyNmQ6MDAwMDAzMzY2N2QwMzM2ODowMDA2NjE3ZjgzMTE3MWFmEAIYASIKaW1hZ2UvanBlZw==" alt="Новогодний фон с еловыми ветками, гирляндой и кинопленкой">
+    <div class="poster-vignette"></div>
+    <div class="gold-inner-frame"></div>
+
+    <!-- Слой мягких снежинок -->
+    <div class="snow-layer" id="snowLayer"></div>
+
+    <!-- ВЕРХНИЙ ДЕКОР: Пышные еловые ветки + светящаяся гирлянда -->
+    <div class="top-garland-decor">
+      <svg viewBox="0 0 800 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glowWarm" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8d6" stop-opacity="1"/>
+            <stop offset="45%" stop-color="#ffd166" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+            <stop offset="40%" stop-color="#f3c65f" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#f3c65f" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glowRuby" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffd6d6" stop-opacity="1"/>
+            <stop offset="45%" stop-color="#ff5e5e" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#ff5e5e" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="pineGrad1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b291c"/>
+            <stop offset="100%" stop-color="#194d36"/>
+          </linearGradient>
+          <linearGradient id="pineGrad2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#123c2a"/>
+            <stop offset="100%" stop-color="#276b4c"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Еловые лапы по верхнему краю -->
+        <g opacity="0.96">
+          <!-- Левый пышный пучок хвои -->
+          <path d="M-20,0 C60,15 140,35 230,22 C170,55 95,70 15,65 C-10,62 -25,45 -20,0 Z" fill="url(#pineGrad1)"/>
+          <path d="M-15,10 C45,45 110,85 175,115 C115,105 55,80 -10,55 Z" fill="url(#pineGrad2)"/>
+          <path d="M40,0 C115,28 195,48 290,34 C225,62 145,66 65,42 Z" fill="#174933"/>
+          <!-- Хвоинки-иголочки слева -->
+          <g stroke="#2c7554" stroke-width="2" stroke-linecap="round">
+            <line x1="25" y1="22" x2="12" y2="48"/><line x1="42" y1="28" x2="30" y2="56"/>
+            <line x1="60" y1="34" x2="48" y2="62"/><line x1="78" y1="38" x2="68" y2="68"/>
+            <line x1="98" y1="42" x2="88" y2="72"/><line x1="118" y1="44" x2="112" y2="74"/>
+            <line x1="140" y1="42" x2="136" y2="70"/><line x1="162" y1="38" x2="160" y2="65"/>
+            <line x1="35" y1="55" x2="18" y2="82"/><line x1="58" y1="68" x2="42" y2="95"/>
+            <line x1="82" y1="80" x2="68" y2="108"/><line x1="108" y1="90" x2="96" y2="116"/>
+          </g>
+
+          <!-- Центральные еловые ветки -->
+          <path d="M210,0 C310,24 475,24 585,0 C515,36 300,38 210,0 Z" fill="url(#pineGrad1)"/>
+          <path d="M265,6 C345,32 455,32 535,6 C465,44 335,44 265,6 Z" fill="url(#pineGrad2)"/>
+          <g stroke="#296e4f" stroke-width="1.8" stroke-linecap="round">
+            <line x1="280" y1="18" x2="270" y2="40"/><line x1="310" y1="22" x2="302" y2="45"/>
+            <line x1="345" y1="25" x2="340" y2="48"/><line x1="380" y1="26" x2="378" y2="50"/>
+            <line x1="415" y1="26" x2="418" y2="50"/><line x1="450" y1="25" x2="455" y2="48"/>
+            <line x1="485" y1="22" x2="492" y2="45"/><line x1="515" y1="18" x2="524" y2="40"/>
+          </g>
+
+          <!-- Правый пышный пучок хвои -->
+          <path d="M820,0 C740,15 660,35 570,22 C630,55 705,70 785,65 C810,62 825,45 820,0 Z" fill="url(#pineGrad1)"/>
+          <path d="M815,10 C755,45 690,85 625,115 C685,105 745,80 810,55 Z" fill="url(#pineGrad2)"/>
+          <path d="M760,0 C685,28 605,48 510,34 C575,62 655,66 735,42 Z" fill="#174933"/>
+          <g stroke="#2c7554" stroke-width="2" stroke-linecap="round">
+            <line x1="775" y1="22" x2="788" y2="48"/><line x1="758" y1="28" x2="770" y2="56"/>
+            <line x1="740" y1="34" x2="752" y2="62"/><line x1="722" y1="38" x2="732" y2="68"/>
+            <line x1="702" y1="42" x2="712" y2="72"/><line x1="682" y1="44" x2="688" y2="74"/>
+            <line x1="660" y1="42" x2="664" y2="70"/><line x1="638" y1="38" x2="640" y2="65"/>
+            <line x1="765" y1="55" x2="782" y2="82"/><line x1="742" y1="68" x2="758" y2="95"/>
+            <line x1="718" y1="80" x2="732" y2="108"/><line x1="692" y1="90" x2="704" y2="116"/>
+          </g>
+        </g>
+
+        <!-- Елочные игрушки-шары -->
+        <g>
+          <line x1="125" y1="42" x2="125" y2="66" stroke="#f3c65f" stroke-width="1.5"/>
+          <circle cx="125" cy="78" r="12" fill="#b8292f" stroke="#f3c65f" stroke-width="1.5"/>
+          <circle cx="121" cy="74" r="3.5" fill="#ff9e9e" opacity="0.65"/>
+
+          <line x1="675" y1="42" x2="675" y2="68" stroke="#f3c65f" stroke-width="1.5"/>
+          <circle cx="675" cy="80" r="12" fill="#d49b2a" stroke="#fff3c4" stroke-width="1.5"/>
+          <circle cx="671" cy="76" r="3.5" fill="#ffffff" opacity="0.7"/>
+        </g>
+
+        <!-- Провод гирлянды, провисающий дугами -->
+        <path d="M-10,28 Q130,115 270,42 Q400,112 530,42 Q670,115 810,28" stroke="#1e2d27" stroke-width="3" fill="none"/>
+        <path d="M-10,48 Q195,148 400,62 Q605,148 810,48" stroke="#182620" stroke-width="2.2" fill="none"/>
+
+        <!-- Лампочки гирлянды (1-я дуга) -->
+        <g class="bulb-warm" style="transform-origin: 55px 62px;">
+          <circle cx="55" cy="62" r="22" fill="url(#glowWarm)"/>
+          <circle cx="55" cy="62" r="5" fill="#fff7d6"/>
+        </g>
+        <g class="bulb-gold" style="transform-origin: 130px 76px;">
+          <circle cx="130" cy="76" r="24" fill="url(#glowGold)"/>
+          <circle cx="130" cy="76" r="5.5" fill="#ffeaa7"/>
+        </g>
+        <g class="bulb-ruby" style="transform-origin: 205px 64px;">
+          <circle cx="205" cy="64" r="21" fill="url(#glowRuby)"/>
+          <circle cx="205" cy="64" r="4.8" fill="#ff9494"/>
+        </g>
+        <g class="bulb-warm" style="transform-origin: 335px 66px;">
+          <circle cx="335" cy="66" r="22" fill="url(#glowWarm)"/>
+          <circle cx="335" cy="66" r="5" fill="#fff7d6"/>
+        </g>
+        <g class="bulb-gold" style="transform-origin: 400px 78px;">
+          <circle cx="400" cy="78" r="25" fill="url(#glowGold)"/>
+          <circle cx="400" cy="78" r="5.5" fill="#ffeaa7"/>
+        </g>
+        <g class="bulb-warm" style="transform-origin: 465px 66px;">
+          <circle cx="465" cy="66" r="22" fill="url(#glowWarm)"/>
+          <circle cx="465" cy="66" r="5" fill="#fff7d6"/>
+        </g>
+        <g class="bulb-ruby" style="transform-origin: 595px 64px;">
+          <circle cx="595" cy="64" r="21" fill="url(#glowRuby)"/>
+          <circle cx="595" cy="64" r="4.8" fill="#ff9494"/>
+        </g>
+        <g class="bulb-gold" style="transform-origin: 670px 76px;">
+          <circle cx="670" cy="76" r="24" fill="url(#glowGold)"/>
+          <circle cx="670" cy="76" r="5.5" fill="#ffeaa7"/>
+        </g>
+        <g class="bulb-warm" style="transform-origin: 745px 62px;">
+          <circle cx="745" cy="62" r="22" fill="url(#glowWarm)"/>
+          <circle cx="745" cy="62" r="5" fill="#fff7d6"/>
+        </g>
+
+        <!-- Лампочки гирлянды (2-я нижняя дуга) -->
+        <g class="bulb-gold" style="transform-origin: 185px 103px;">
+          <circle cx="185" cy="103" r="23" fill="url(#glowGold)"/>
+          <circle cx="185" cy="103" r="4.8" fill="#fff3c4"/>
+        </g>
+        <g class="bulb-warm" style="transform-origin: 290px 92px;">
+          <circle cx="290" cy="92" r="20" fill="url(#glowWarm)"/>
+          <circle cx="290" cy="92" r="4.5" fill="#fff8dc"/>
+        </g>
+        <g class="bulb-warm" style="transform-origin: 510px 92px;">
+          <circle cx="510" cy="92" r="20" fill="url(#glowWarm)"/>
+          <circle cx="510" cy="92" r="4.5" fill="#fff8dc"/>
+        </g>
+        <g class="bulb-gold" style="transform-origin: 615px 103px;">
+          <circle cx="615" cy="103" r="23" fill="url(#glowGold)"/>
+          <circle cx="615" cy="103" r="4.8" fill="#fff3c4"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ АФИШИ -->
+    <div class="poster-content">
+      <header class="poster-header">
+        <div class="header-kicker">✦ Зимний киноклуб ✦</div>
+        <h1 class="poster-title">
+          Расписание кинопоказов
+          <span>1 — 7 декабря</span>
+        </h1>
+        <div class="header-divider">
+          <span class="line"></span>
+          <span class="star">❄</span>
+          <span class="line"></span>
+        </div>
+      </header>
+
+      <section class="schedule-list" aria-label="Расписание фильмов с 1 по 7 декабря">
+        <!-- 1 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">1</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Как приручить дракона <span class="movie-year">(2010)</span></h2>
+              <span class="age-badge age-12">12+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#мультфильм</span>
+              <span class="tag">#фэнтези</span>
+              <span class="tag">#приключения</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">2</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Холодное сердце <span class="movie-year">(2013)</span></h2>
+              <span class="age-badge age-0">0+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#мультфильм</span>
+              <span class="tag">#мюзикл</span>
+              <span class="tag">#сказка</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">3</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Юри на Льду, 1–3 серии <span class="movie-year">(2016)</span></h2>
+              <span class="age-badge age-18">18+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#аниме</span>
+              <span class="tag">#спорт</span>
+              <span class="tag">#комедия</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4 декабря -->
+        <article class="day-card secret-card">
+          <div class="date-badge">
+            <span class="date-num">4</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">🎁 Секретный фильм</h2>
+              <span class="age-badge age-secret">Сюрприз</span>
+            </div>
+            <div class="secret-subtitle">Название раскроется перед началом сеанса</div>
+          </div>
+        </article>
+
+        <!-- 5 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">5</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Холодное сердце 2 <span class="movie-year">(2019)</span></h2>
+              <span class="age-badge age-6">6+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#мультфильм</span>
+              <span class="tag">#фэнтези</span>
+              <span class="tag">#приключения</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">6</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Фантастические твари и где они обитают <span class="movie-year">(2016)</span></h2>
+              <span class="age-badge age-12">12+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#фэнтези</span>
+              <span class="tag">#приключения</span>
+              <span class="tag">#магия</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7 декабря -->
+        <article class="day-card">
+          <div class="date-badge">
+            <span class="date-num">7</span>
+            <span class="date-month">декабря</span>
+          </div>
+          <div class="movie-info">
+            <div class="movie-top-row">
+              <h2 class="movie-title">Юри на Льду, 4–6 серии <span class="movie-year">(2016)</span></h2>
+              <span class="age-badge age-18">18+</span>
+            </div>
+            <div class="tags-row">
+              <span class="tag">#аниме</span>
+              <span class="tag">#спорт</span>
+              <span class="tag">#драма</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <!-- НИЖНИЙ ЛЕВЫЙ УГОЛ: Еловые ветки с огоньком -->
+    <div class="bottom-left-pine">
+      <svg viewBox="0 0 260 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M-15,155 C25,95 95,55 185,55 C135,95 75,130 -15,155 Z" fill="#0d3122"/>
+        <path d="M-10,155 C55,115 135,95 230,115 C165,142 85,155 -10,155 Z" fill="#174b34"/>
+        <g stroke="#296e4f" stroke-width="2.2" stroke-linecap="round">
+          <line x1="25" y1="125" x2="10" y2="95"/><line x1="52" y1="108" x2="38" y2="78"/>
+          <line x1="82" y1="92" x2="70" y2="62"/><line x1="112" y1="80" x2="104" y2="52"/>
+          <line x1="142" y1="72" x2="138" y2="46"/><line x1="65" y1="132" x2="55" y2="105"/>
+          <line x1="102" y1="125" x2="96" y2="98"/><line x1="140" y1="122" x2="138" y2="96"/>
+          <line x1="178" y1="124" x2="180" y2="100"/>
+        </g>
+        <!-- Маленькая шишка -->
+        <ellipse cx="92" cy="116" rx="13" ry="18" transform="rotate(-32 92 116)" fill="#5c381c" stroke="#855530" stroke-width="1.5"/>
+        <!-- Огонек гирлянды в ветках -->
+        <circle class="bulb-gold" cx="145" cy="96" r="20" fill="url(#glowGold)"/>
+        <circle cx="145" cy="96" r="4.5" fill="#fff4c2"/>
+      </svg>
+    </div>
+
+    <!-- НИЖНИЙ ПРАВЫЙ УГОЛ: Кинолента и кинохлопушка + еловая веточка -->
+    <div class="bottom-right-cinema">
+      <svg viewBox="0 0 320 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="filmBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1a2228"/>
+            <stop offset="100%" stop-color="#0a0e12"/>
+          </linearGradient>
+          <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffeaa7"/>
+            <stop offset="50%" stop-color="#f3c65f"/>
+            <stop offset="100%" stop-color="#b8811e"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Еловая ветка позади киноатрибутов -->
+        <path d="M325,185 C265,120 190,85 110,95 C165,135 235,168 325,185 Z" fill="#13422e"/>
+        <g stroke="#296f50" stroke-width="2" stroke-linecap="round">
+          <line x1="275" y1="148" x2="290" y2="118"/><line x1="245" y1="132" x2="258" y2="102"/>
+          <line x1="212" y1="120" x2="222" y2="90"/><line x1="178" y1="112" x2="184" y2="84"/>
+        </g>
+
+        <!-- Изогнутая 35-мм кинолента -->
+        <g>
+          <path d="M15,172 C75,168 125,132 185,138 C235,143 275,166 312,158 L315,184 C272,192 230,170 180,165 C120,159 72,190 12,192 Z" fill="url(#filmBody)" stroke="url(#goldRim)" stroke-width="1.5"/>
+          <!-- Перфорация и кадры киноленты -->
+          <path d="M22,182 C78,178 125,145 182,151 C232,156 272,178 308,171" stroke="#f3c65f" stroke-width="11" stroke-dasharray="14 8" opacity="0.24"/>
+          <path d="M18,175 C76,171 125,136 184,142 C234,147 274,169 310,162" stroke="#ffeaa7" stroke-width="2.2" stroke-dasharray="3 5" opacity="0.75"/>
+          <path d="M15,189 C74,186 122,155 180,161 C230,166 271,188 312,181" stroke="#ffeaa7" stroke-width="2.2" stroke-dasharray="3 5" opacity="0.75"/>
+        </g>
+
+        <!-- Классическая бобина кинопленки -->
+        <g transform="translate(128, 118)">
+          <circle cx="0" cy="0" r="34" fill="#12181d" stroke="url(#goldRim)" stroke-width="2.5"/>
+          <circle cx="0" cy="0" r="27" fill="#090d10" stroke="#f3c65f" stroke-width="1" stroke-dasharray="4 3"/>
+          <!-- Отверстия в катушке -->
+          <circle cx="0" cy="-15" r="6" fill="#1e2c33" stroke="#f3c65f" stroke-width="1"/>
+          <circle cx="14" cy="-5" r="6" fill="#1e2c33" stroke="#f3c65f" stroke-width="1"/>
+          <circle cx="9" cy="12" r="6" fill="#1e2c33" stroke="#f3c65f" stroke-width="1"/>
+          <circle cx="-9" cy="12" r="6" fill="#1e2c33" stroke="#f3c65f" stroke-width="1"/>
+          <circle cx="-14" cy="-5" r="6" fill="#1e2c33" stroke="#f3c65f" stroke-width="1"/>
+          <circle cx="0" cy="0" r="4.5" fill="url(#goldRim)"/>
+        </g>
+
+        <!-- КИНОХЛОПУШКА (Clapperboard) -->
+        <g transform="translate(178, 52) rotate(7)">
+          <!-- Основная доска хлопушки -->
+          <rect x="0" y="24" width="114" height="82" rx="6" fill="#11171c" stroke="url(#goldRim)" stroke-width="2"/>
+          <!-- Нижняя полосатая планка -->
+          <rect x="2" y="24" width="110" height="14" fill="#182026"/>
+          <path d="M12,24 L24,24 L16,38 L4,38 Z M36,24 L48,24 L40,38 L28,38 Z M60,24 L72,24 L64,38 L52,38 Z M84,24 L96,24 L88,38 L76,38 Z" fill="#f3c65f"/>
+          <!-- Разметка на доске -->
+          <line x1="10" y1="54" x2="104" y2="54" stroke="rgba(243,198,95,0.4)" stroke-width="1.2"/>
+          <line x1="10" y1="72" x2="104" y2="72" stroke="rgba(243,198,95,0.4)" stroke-width="1.2"/>
+          <line x1="45" y1="54" x2="45" y2="96" stroke="rgba(243,198,95,0.4)" stroke-width="1.2"/>
+          <line x1="76" y1="54" x2="76" y2="96" stroke="rgba(243,198,95,0.4)" stroke-width="1.2"/>
+          <text x="12" y="48" fill="#ffeaa7" font-family="Montserrat, sans-serif" font-size="8" font-weight="700" letter-spacing="1">DEC 1–7</text>
+          <text x="14" y="66" fill="#b8c9d1" font-family="Montserrat, sans-serif" font-size="6.5" font-weight="600">SCENE</text>
+          <text x="50" y="66" fill="#b8c9d1" font-family="Montserrat, sans-serif" font-size="6.5" font-weight="600">TAKE</text>
+          <text x="81" y="66" fill="#b8c9d1" font-family="Montserrat, sans-serif" font-size="6.5" font-weight="600">ROLL</text>
+          <text x="22" y="88" fill="#f3c65f" font-family="Cormorant Garamond, serif" font-size="14" font-weight="700">01</text>
+          <text x="56" y="88" fill="#f3c65f" font-family="Cormorant Garamond, serif" font-size="14" font-weight="700">07</text>
+          <text x="85" y="88" fill="#f3c65f" font-family="Cormorant Garamond, serif" font-size="14" font-weight="700">26</text>
+
+          <!-- Верхняя приоткрытая планка хлопушки -->
+          <g transform="translate(2, 23) rotate(-17)">
+            <rect x="0" y="-14" width="112" height="14" rx="3" fill="#182026" stroke="url(#goldRim)" stroke-width="1.5"/>
+            <path d="M12,-14 L24,-14 L18,0 L6,0 Z M36,-14 L48,-14 L42,0 L30,0 Z M60,-14 L72,-14 L66,0 L54,0 Z M84,-14 L96,-14 L90,0 L78,0 Z" fill="#f3c65f"/>
+          </g>
+          <!-- Шарнирный уголок с заклепками -->
+          <path d="M0,20 L18,20 L18,38 L0,38 Z" fill="#232d35" stroke="#f3c65f" stroke-width="1.2"/>
+          <circle cx="6" cy="25" r="1.6" fill="#ffeaa7"/>
+          <circle cx="13" cy="25" r="1.6" fill="#ffeaa7"/>
+          <circle cx="9.5" cy="33" r="1.6" fill="#ffeaa7"/>
+        </g>
+
+        <!-- Золотистые искры вокруг хлопушки -->
+        <circle class="bulb-gold" cx="292" cy="52" r="14" fill="url(#glowGold)"/>
+        <circle cx="292" cy="52" r="3" fill="#fff7d6"/>
+        <circle class="bulb-warm" cx="164" cy="68" r="12" fill="url(#glowWarm)"/>
+        <circle cx="164" cy="68" r="2.5" fill="#fff7d6"/>
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    // Генерация мягких снежинок/огоньков на фоне
+    function createSnowflakes() {
+      const container = document.getElementById('snowLayer');
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'flake';
+        const size = (Math.random() * 4 + 2).toFixed(1);
+        flake.style.width = `${size}px`;
+        flake.style.height = `${size}px`;
+        flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        flake.style.animationDuration = `${(Math.random() * 9 + 7).toFixed(1)}s`;
+        flake.style.animationDelay = `${(Math.random() * 8).toFixed(1)}s`;
+        container.appendChild(flake);
+      }
+    }
+
+    // Переключение между форматом афиши и сторис
+    function setMode(mode) {
+      const poster = document.getElementById('poster');
+      const btnStandard = document.getElementById('btnStandard');
+      const btnStory = document.getElementById('btnStory');
+
+      if (mode === 'story') {
+        poster.classList.add('story-mode');
+        btnStory.classList.add('active');
+        btnStandard.classList.remove('active');
+      } else {
+        poster.classList.remove('story-mode');
+        btnStandard.classList.add('active');
+        btnStory.classList.remove('active');
+      }
+    }
+
+    // Включение / выключение мерцания гирлянды
+    let garlandOn = true;
+    function toggleGarland() {
+      const poster = document.getElementById('poster');
+      const btn = document.getElementById('btnGarland');
+      garlandOn = !garlandOn;
+
+      if (garlandOn) {
+        poster.classList.remove('garland-off');
+        btn.innerHTML = '<span>✨</span> Гирлянда: Вкл';
+      } else {
+        poster.classList.add('garland-off');
+        btn.innerHTML = '<span>💡</span> Гирлянда: Выкл';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', createSnowflakes);
+  </script>
+</body>
+</html>
+
+
